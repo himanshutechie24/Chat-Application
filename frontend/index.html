@@ -1,0 +1,55 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Kafka Chat</title>
+  <style>
+    body { font-family: Arial; background:#0f172a; color:white; display:flex; justify-content:center; }
+    .chat { width:400px; margin-top:40px; background:#020617; border-radius:12px; padding:16px; }
+    input, button { padding:8px; border-radius:8px; border:none; margin:4px; }
+    .msg { margin:6px 0; }
+    .me { color:#38bdf8; }
+    .other { color:#a3e635; }
+  </style>
+</head>
+<body>
+<div class="chat">
+  <h3>Chat Book</h3>
+  <input id="user" placeholder="Your name"/><br/>
+  <input id="to" placeholder="Send to"/><br/>
+  <input id="text" placeholder="Message"/>
+  <button onclick="send()">Send</button>
+  <div id="box"></div>
+</div>
+
+<script>
+let ws;
+
+function connect() {
+  const user = document.getElementById("user").value;
+  ws = new WebSocket("ws://localhost:8080/ws?user=" + user);
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    box.innerHTML += `<div class='msg other'>${m.sender}: ${m.content}</div>`;
+  };
+}
+
+function send() {
+  if (!ws) connect();
+  const msg = {
+    sender: user.value,
+    receiver: to.value,
+    content: text.value,
+    timestamp: Date.now()
+  };
+  fetch("http://localhost:8080/api/chat/send", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify(msg)
+  });
+  box.innerHTML += `<div class='msg me'>Me: ${text.value}</div>`;
+  text.value="";
+}
+</script>
+</body>
+</html>
